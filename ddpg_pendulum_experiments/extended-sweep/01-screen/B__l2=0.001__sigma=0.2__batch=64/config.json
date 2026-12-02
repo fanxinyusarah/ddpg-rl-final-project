@@ -1,0 +1,26 @@
+{
+  "env_id": "Pendulum-v1",
+  "episodes": 150,
+  "max_steps": 200,
+  "train_seeds": [
+    0,
+    1
+  ],
+  "hidden": [
+    400,
+    300
+  ],
+  "gamma": 0.99,
+  "tau": 0.01,
+  "actor_lr": 0.0003,
+  "critic_lr": 0.0003,
+  "critic_l2": 0.001,
+  "batch_size": 64,
+  "warmup_steps": 128,
+  "buffer_size": 1000000,
+  "ou_theta": 0.15,
+  "ou_sigma": 0.2,
+  "eval_every": 10,
+  "eval_episodes": 5,
+  "eval_seed_start": 10000
+}
