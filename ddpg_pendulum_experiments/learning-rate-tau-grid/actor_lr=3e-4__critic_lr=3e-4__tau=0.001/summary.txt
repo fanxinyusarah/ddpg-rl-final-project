@@ -1,3 +1,0 @@
-Number of training seeds: 3
-Final training return: -164.76 ± 73.69
-Final evaluation return: -99.68 ± 1.78

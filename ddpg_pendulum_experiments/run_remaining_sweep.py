@@ -83,25 +83,31 @@ def summarize(notebook, out, overrides):
     exec(compile(animation, str(notebook), "exec"), scope)
 
 
-def run_sweep(notebook, out, settings, jobs, runtime_filename):
-    """Train matched seeds for each configuration and record the software versions."""
-    if any((out / name).exists() for name, _ in settings):
-        raise FileExistsError("choose an output location without folders for these configurations")
+def main():
+    """Run all five configurations and record the environment versions."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("notebook", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("ddpg_pendulum_experiments"))
+    parser.add_argument("--jobs", type=int, default=3)
+    args = parser.parse_args()
+    notebook, out = args.notebook.resolve(), args.output.resolve()
+    if any((out / name).exists() for name, _ in SETTINGS):
+        parser.error("choose an output location without folders for these five configurations")
     os.environ["MPLBACKEND"] = "Agg"
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     os.environ["SDL_AUDIODRIVER"] = "dummy"
     out.mkdir(parents=True, exist_ok=True)
-    remaining = {name: len(SEEDS) for name, _ in settings}
-    for name, _ in settings:
+    remaining = {name: len(SEEDS) for name, _ in SETTINGS}
+    for name, _ in SETTINGS:
         (out / name).mkdir()
-    with ProcessPoolExecutor(max_workers=jobs) as pool:
-        pending = {
+    with ProcessPoolExecutor(max_workers=args.jobs) as pool:
+        jobs = {
             pool.submit(train, notebook, out / name, changes, seed): (name, changes)
-            for seed in SEEDS for name, changes in settings
+            for seed in SEEDS for name, changes in SETTINGS
         }
-        for job in as_completed(pending):
+        for job in as_completed(jobs):
             job.result()
-            name, changes = pending[job]
+            name, changes = jobs[job]
             remaining[name] -= 1
             if not remaining[name]:
                 summarize(notebook, out / name, changes)
@@ -113,20 +119,7 @@ def run_sweep(notebook, out, settings, jobs, runtime_filename):
         "numpy": scope["np"].__version__,
         "device": "cpu",
     }
-    (out / runtime_filename).write_text(json.dumps(versions, indent=2) + "\n")
-
-
-def main():
-    """Run the original five additional one-parameter comparisons."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("notebook", type=Path)
-    parser.add_argument("--output", type=Path, default=Path("ddpg_pendulum_experiments"))
-    parser.add_argument("--jobs", type=int, default=3)
-    args = parser.parse_args()
-    run_sweep(
-        args.notebook.resolve(), args.output.resolve(), SETTINGS,
-        args.jobs, "remaining_sweep_runtime.json",
-    )
+    (out / "remaining_sweep_runtime.json").write_text(json.dumps(versions, indent=2) + "\n")
 
 
 if __name__ == "__main__":

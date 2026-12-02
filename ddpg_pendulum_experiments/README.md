@@ -14,10 +14,3 @@ Run the five added configurations again from the repository root with Python 3.1
 python ddpg_pendulum_experiments/run_remaining_sweep.py \
   DDPG_Pendulum_Reproduction.ipynb --output ddpg_pendulum_experiments_rerun
 ~~~
-
-## Learning-rate and target-rate grid
-
-The [12-configuration grid](learning-rate-tau-grid/) varies the actor
-learning rate, critic learning rate, and target update rate together.
-It ranks configurations by average evaluation return over the last five
-checkpoints of the 300-episode screening run.
