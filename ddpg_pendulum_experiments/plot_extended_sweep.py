@@ -52,13 +52,15 @@ def plot_finalists(root):
     rows = read_ranking(root, "03-confirm")
     fig, (curves, tests) = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
     paired = []
+    labels = []
     for idx, row in enumerate(rows):
         folder = root / "03-confirm" / row["config"]
         metrics = [json.loads((folder / f"metrics_seed_{seed}.json").read_text()) for seed in range(5, 10)]
         x = np.array([e["episode"] for e in metrics[0]["evaluations"]])
         y = np.array([[np.mean(e["returns"]) for e in run["evaluations"]] for run in metrics])
         avg, sd = y.mean(axis=0), y.std(axis=0, ddof=1)
-        label = f"Finalist {idx + 1}"
+        label = f"σ={row['ou_sigma']}, batch {row['batch_size']}"
+        labels.append(label)
         (line,) = curves.plot(x, avg, label=label)
         curves.fill_between(x, avg - sd, avg + sd, color=line.get_color(), alpha=.16)
         returns = np.array([np.mean(run["test_returns"]) for run in metrics])
@@ -66,9 +68,9 @@ def plot_finalists(root):
         paired.append(returns)
     for pair in zip(*paired):
         tests.plot([0, 1], pair, color=".6", alpha=.65)
-    curves.set(xlabel="Training episode", ylabel="Return", title="Noise-free periodic evaluation")
+    curves.set(xlabel="Training episode", ylabel="Return", title="Periodic evaluation (mean ± 1 SD)")
     curves.legend(frameon=False)
-    tests.set(xticks=[0,1], xticklabels=["Finalist 1", "Finalist 2"], ylabel="Mean held-out return",
+    tests.set(xticks=[0,1], xticklabels=labels, ylabel="Mean held-out return",
               title="Final test by training seed", xlim=(-.3, 1.3))
     for ax in (curves, tests):
         ax.grid(alpha=.18)

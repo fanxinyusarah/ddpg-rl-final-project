@@ -43,3 +43,15 @@ python ddpg_pendulum_experiments/run_extended_sweep.py \
   --scratch /tmp/pendulum-extended-runs --jobs 8
 python ddpg_pendulum_experiments/plot_extended_sweep.py extended-sweep-rerun
 ~~~
+
+## Confirmation results
+
+| Rank | Configuration | Held-out return (mean ± sample SD) |
+| ---: | --- | ---: |
+| 1 | B__l2=0.01__sigma=0.1__batch=64 | -140.41 ± 6.72 |
+| 2 | B__l2=0.01__sigma=0.4__batch=128 | -141.01 ± 6.32 |
+
+The first finalist led by 0.60 return points on average and had a higher mean return in 4 of 5 matched training seeds.
+This comparison covers the two finalists within the tested search space.
+
+[Screening grid](screening_grid.pdf) and [finalist curves](finalist_evaluations.pdf).
