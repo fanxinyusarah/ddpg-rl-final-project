@@ -1,0 +1,71 @@
+name: Sync RL report to Overleaf
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'report/**'
+      - '.github/workflows/sync-overleaf.yml'
+      - '.github/scripts/sync_overleaf.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ddpg-overleaf
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the latest report
+        uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+          sparse-checkout: |
+            /report/
+            /.github/scripts/sync_overleaf.py
+          sparse-checkout-cone-mode: false
+
+      - name: Update the Overleaf project
+        shell: bash
+        env:
+          OVERLEAF_GIT_TOKEN: ${{ secrets.OVERLEAF_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$OVERLEAF_GIT_TOKEN" ]]; then
+            echo "::notice::Add the OVERLEAF_GIT_TOKEN Actions secret and run this workflow once to enable syncing."
+            exit 0
+          fi
+
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' git ;;
+            *Password*) printf '%s\n' "$OVERLEAF_GIT_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 LC_ALL=C
+
+          git -c credential.helper= clone \
+            https://git@git.overleaf.com/6b026e80ab1670395864465d "$work/project"
+          overleaf_branch=$(git -C "$work/project" symbolic-ref --short HEAD)
+          python3 .github/scripts/sync_overleaf.py report "$work/project"
+          git -C "$work/project" add -A
+          if git -C "$work/project" diff --cached --quiet; then
+            echo "Overleaf already matches the GitHub report."
+            exit 0
+          fi
+          git -C "$work/project" -c user.name='GitHub Actions' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Sync RL report from $(git rev-parse --short HEAD)"
+          git -C "$work/project" -c credential.helper= push origin "HEAD:refs/heads/$overleaf_branch"
