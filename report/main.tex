@@ -684,13 +684,13 @@ returns.append(total)
 
 \section{Results}
 \subsection{Hyperparameter Configuration}
-Tables~\ref{tab:best-performing-config} and~\ref{tab:suboptimal-config} list the settings for a well-performing configuration and a suboptimal configuration, respectively. For the full hyperparameter sweep, see the \hyperref[sec:appendix]{Appendix}.
+We trained the agent with several hyperparameter configurations (see section \ref{sec:appendix}), then selected the best-performing configuration among those tested and a suboptimal one for demonstration. Their hyperparameter values are listed in Tables~\ref{tab:best-performing-config} and~\ref{tab:suboptimal-config}, respectively.
 
 \begin{table}[htbp]
 \centering
 \begin{minipage}[t]{0.48\textwidth}
 \centering
-\caption{Well-performing hyperparameter configuration.}
+\caption{Best-performing hyperparameter configuration.}
 \label{tab:best-performing-config}
 \begin{tabular}{lc}
 \toprule
@@ -737,21 +737,23 @@ $T$ & $200$ \\
 
 
 \subsection{Performance during Training and Evaluation}
-Figure~\ref{fig:config-comparison} compares the two configurations using the same three training seeds. For training, we smooth each run with a trailing $10$-episode mean, using the available episodes at the start. Evaluation uses five fixed initial states without exploration noise. The lines show means across training seeds, and the shaded bands show one sample standard deviation on either side of the mean.
+We plot episode return against training episodes for both training and evaluation. Returns are averaged over $5$ runs with different seeds, and the shaded area represents $\pm 1$ sample standard deviation across runs. To make the learning trend easier to identify, we smooth each training run by averaging the returns of the current episode and the $9$ preceding episodes before averaging across runs.
+
+Figure~\ref{fig:best-performing-curve} shows the training and evaluation performance for the best-performing configuration. The reward increases rapidly and reaches a plateau around episodes $30$--$40$, indicating that the agent is able to learn the task quickly. Despite some small fluctuations, the training curve remains around $-180$. This suggests that learning is relatively stable after the initial improvement. The evaluation return remains near $-100$ after reaching its plateau.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{images/training_evaluation_comparison.pdf}
-    \caption{Training and evaluation returns for the two configurations. The inset enlarges the evaluation curves from episode $50$ onward.}
-    \label{fig:config-comparison}
+    \includegraphics[width=1\linewidth]{images/best-performing_curve.png}
+    \caption{Training and evaluation with the best-performing hyperparameter configuration.}
+    \label{fig:best-performing-curve}
 \end{figure}
 
-Both configurations improve rapidly in the first $40$ episodes. Later in training, the smoothed training return drops for the suboptimal configuration and remains relatively steady for the well-performing one. The only parameter difference is critic weight decay, which is set to zero in the suboptimal configuration. At episode $300$, the evaluation returns are $-100.05 \pm 0.94$ for the well-performing configuration and $-110.04 \pm 10.76$ for the suboptimal one.
+The suboptimal configuration (C7) differs from C4 only in the critic weight decay, which is set to zero. Figure~\ref{fig:appendix-curves} shows that the training return for C7 deteriorates later in training. At episode $300$, the noise-free evaluation return is $-110.04 \pm 10.76$ for C7 and $-100.05 \pm 0.94$ for C4 (mean $\pm$ sample standard deviation across the same three training seeds). C7 therefore has a lower mean evaluation return and greater variation across seeds in this comparison.
 
 \subsection{Sanity Checks}
 To demonstrate the learned behavior, we use two simulations with different initial states. Simulation $1$ has initial observation $[0.31280008,-0.94981897,0.2311702]$, initial angle $-1.2527\,\mathrm{rad}$ ($-71.77^\circ$), and initial angular velocity $0.2312\,\mathrm{rad/s}$. Simulation $2$ has initial observation $[0.6437292,-0.76525337,0.716347]$, initial angle $-0.8714\,\mathrm{rad}$ ($-49.93^\circ$), and initial angular velocity $0.7163\,\mathrm{rad/s}$. We apply the trained actor from training seed $0$ without exploration noise and take screenshots every $0.5$ seconds.
 
-The two simulations for the well-performing configuration are shown in Figure~\ref{fig:best-performing-sanity}. In both settings, the pendulum is near the upright position from approximately $3\,\mathrm{s}$ onward. These examples illustrate that the trained actor can bring the pendulum upright and maintain its position from these two initial states.
+The two simulations for the best-performing configuration are shown in Figure~\ref{fig:best-performing-sanity}. In both settings, the pendulum is near the upright position from approximately $3\,\mathrm{s}$ onward. These examples illustrate that the trained actor can bring the pendulum upright and maintain its position from these two initial states.
 
 \begin{figure}[htbp]
 \centering
@@ -872,16 +874,16 @@ The two simulations for the well-performing configuration are shown in Figure~\r
 \end{minipage}%
 \caption{Simulation $2$.}
 \end{subfigure}
-\caption{Noise-free rollouts using the well-performing configuration and training seed $0$. Each row shows all nine screenshots from $0$ to $4$ seconds, with time labels.}
+\caption{Noise-free rollouts using the best-performing configuration and training seed $0$. Each row shows all nine screenshots from $0$ to $4$ seconds, with time labels.}
 \label{fig:best-performing-sanity}
 \end{figure}
 
-The two simulations for the suboptimal configuration are shown in Figure~\ref{fig:suboptimal-sanity}. In both settings, the pendulum swings up and settles approximately $19^\circ$ away from the upright position.
+The two simulations for the suboptimal configuration (C7) are shown in Figure~\ref{fig:suboptimal-sanity}. In both settings, the pendulum swings up and settles approximately $19^\circ$ away from the upright position.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.97\linewidth]{images/C7_sanity_check.png}
-    \caption{Noise-free rollouts for the suboptimal configuration (see Figure~\ref{fig:best-performing-sanity} for initial states).}
+    \caption{Noise-free C7 rollouts from the initial states in Figure~\ref{fig:best-performing-sanity} (training seed $0$).}
     \label{fig:suboptimal-sanity}
 \end{figure}
 
@@ -1084,7 +1086,7 @@ The two simulations for the suboptimal configuration are shown in Figure~\ref{fi
 % seeds, and one environment.
 
 \section{Conclusion}
-Our DDPG implementation learned to swing up and stabilize the pendulum in both simulations with the well-performing configuration. Under the suboptimal configuration, which uses no critic weight decay, the final evaluation return was lower on average and varied more across training seeds. In both demonstrations, the pendulum swung up and settled approximately $19^\circ$ from the upright position.
+Our DDPG implementation learned to swing the pendulum up and hold it near the upright position in the two illustrated Pendulum-v1 simulations. Among the configurations tested, we selected C4 because its return improved early, its final evaluation returns varied little across training seeds, and the pendulum settled near upright in the inspected simulations. With the critic weight decay set to zero in C7, the final evaluation return was lower on average and varied more across the same three training seeds. The pendulum also settled away from upright in the inspected C7 simulation. These results suggest that critic weight decay can affect the consistency of learning under the settings tested here.
 
 % Our DDPG implementation learned to control Pendulum-v1 and achieved
 % substantially higher returns than a random policy. Reducing OU noise
