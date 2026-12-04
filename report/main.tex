@@ -878,7 +878,14 @@ The two simulations for the best-performing configuration are shown in Figure~\r
 \label{fig:best-performing-sanity}
 \end{figure}
 
-In the inspected simulation for the suboptimal configuration (C7), the pendulum settles away from the upright position. This example illustrates a case in which the trained actor does not maintain the upright position.
+The two simulations for the suboptimal configuration (C7) are shown in Figure~\ref{fig:suboptimal-sanity}. In both settings, the pendulum swings up and settles approximately $19^\circ$ away from the upright position.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{images/C7_sanity_check.png}
+    \caption{Noise-free rollouts using the suboptimal configuration (C7) and training seed $0$. The two simulations use the same initial states as Figure~\ref{fig:best-performing-sanity}. Each row shows nine screenshots from $0$ to $4$ seconds.}
+    \label{fig:suboptimal-sanity}
+\end{figure}
 
 % Each configuration was trained from scratch for 1,000 episodes
 % (200,000 environment steps) on training seeds 5--9. Training used OU
