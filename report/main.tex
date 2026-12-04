@@ -719,17 +719,17 @@ $T$ & $200$ \\
 \toprule
 Hyperparameter & Value \\
 \midrule
-$\gamma$ & \textit{TBD} \\
-$\tau$ & \textit{TBD} \\
-$\eta^\mu$ & \textit{TBD} \\
-$\eta^Q$ & \textit{TBD} \\
-$\lambda_Q$ & \textit{TBD} \\
-$N$ & \textit{TBD} \\
-$C$ & \textit{TBD} \\
-$\theta_{\mathrm{OU}}$ & \textit{TBD} \\
-$\sigma_{\mathrm{OU}}$ & \textit{TBD} \\
-$M$ & \textit{TBD} \\
-$T$ & \textit{TBD} \\
+$\gamma$ & $0.99$ \\
+$\tau$ & $0.005$ \\
+$\eta^\mu$ & $3 \times 10^{-4}$ \\
+$\eta^Q$ & $1 \times 10^{-3}$ \\
+$\lambda_Q$ & $0$ \\
+$N$ & $64$ \\
+$C$ & $10^6$ \\
+$\theta_{\mathrm{OU}}$ & $0.15$ \\
+$\sigma_{\mathrm{OU}}$ & $0.2$ \\
+$M$ & $300$ \\
+$T$ & $200$ \\
 \bottomrule
 \end{tabular}
 \end{minipage}
@@ -747,6 +747,8 @@ Figure~\ref{fig:best-performing-curve} shows the training and evaluation perform
     \caption{Training and evaluation with the best-performing hyperparameter configuration.}
     \label{fig:best-performing-curve}
 \end{figure}
+
+The suboptimal configuration (C7) differs from C4 only in the critic weight decay, which is set to zero. Figure~\ref{fig:appendix-curves} shows that the training return for C7 deteriorates later in training. At episode $300$, the noise-free evaluation return is $-110.04 \pm 10.76$ for C7 and $-100.05 \pm 0.94$ for C4 (mean $\pm$ sample standard deviation across the same three training seeds). C7 therefore has a lower mean evaluation return and greater variation across seeds in this comparison.
 
 \subsection{Sanity Checks}
 To demonstrate the learned behavior, we use two simulations with different initial states. Simulation $1$ has initial observation $[0.31280008,-0.94981897,0.2311702]$, initial angle $-1.2527\,\mathrm{rad}$ ($-71.77^\circ$), and initial angular velocity $0.2312\,\mathrm{rad/s}$. Simulation $2$ has initial observation $[0.6437292,-0.76525337,0.716347]$, initial angle $-0.8714\,\mathrm{rad}$ ($-49.93^\circ$), and initial angular velocity $0.7163\,\mathrm{rad/s}$. We apply the trained actor from training seed $0$ without exploration noise and take screenshots every $0.5$ seconds.
@@ -876,7 +878,7 @@ The two simulations for the best-performing configuration are shown in Figure~\r
 \label{fig:best-performing-sanity}
 \end{figure}
 
-\noindent\textit{Suboptimal configuration: training and evaluation curves, simulation screenshots, and analysis to be added.}
+In the inspected simulation for the suboptimal configuration (C7), the pendulum settles away from the upright position. This example illustrates a case in which the trained actor does not maintain the upright position.
 
 % Each configuration was trained from scratch for 1,000 episodes
 % (200,000 environment steps) on training seeds 5--9. Training used OU
@@ -1077,6 +1079,8 @@ The two simulations for the best-performing configuration are shown in Figure~\r
 % seeds, and one environment.
 
 \section{Conclusion}
+Our DDPG implementation learned to swing the pendulum up and hold it near the upright position in the two illustrated Pendulum-v1 simulations. Among the configurations tested, we selected C4 because its return improved early, its final evaluation returns varied little across training seeds, and the pendulum settled near upright in the inspected simulations. With the critic weight decay set to zero in C7, the final evaluation return was lower on average and varied more across the same three training seeds. The pendulum also settled away from upright in the inspected C7 simulation. These results suggest that critic weight decay can affect the consistency of learning under the settings tested here.
+
 % Our DDPG implementation learned to control Pendulum-v1 and achieved
 % substantially higher returns than a random policy. Reducing OU noise
 % from \(0.2\) to \(0.02\) slowed early learning in these runs and produced a
