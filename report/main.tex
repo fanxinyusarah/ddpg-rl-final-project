@@ -737,12 +737,12 @@ $T$ & $200$ \\
 
 
 \subsection{Performance during Training and Evaluation}
-Figure~\ref{fig:config-comparison} compares the two configurations using the same three training seeds. For training, we smooth each run with a trailing $10$-episode mean, using the available episodes at the start. Evaluation uses five fixed initial states without exploration noise. The lines show means across training seeds, and the shaded bands show one sample standard deviation on either side of the mean.
+Figure~\ref{fig:config-comparison} compares the two configurations using the same three training seeds. For training, we smooth each run with a trailing $10$-episode mean. Evaluation uses five fixed initial states without exploration noise. The lines show means across training seeds, and the shaded bands show one sample standard deviation on either side of the mean.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{images/training_evaluation_comparison.pdf}
-    \caption{Training and evaluation returns for the two configurations on the same axes.}
+    \includegraphics[width=\linewidth,height=0.75\textheight,keepaspectratio]{images/training_evaluation_comparison.pdf}
+    \caption{Training and evaluation returns for the well-performing and suboptimal configurations. Each panel overlays training and evaluation for one configuration.}
     \label{fig:config-comparison}
 \end{figure}
 
