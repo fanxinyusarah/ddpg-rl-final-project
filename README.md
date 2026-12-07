@@ -47,4 +47,9 @@ Returns are means ± sample standard deviations across training seeds. The repor
 
 ### Additional searches
 
-The [learning-rate and target-rate grid](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-lr-tau-grid) and the [extended hyperparameter search](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep) are exploratory runs preserved in their branches. The report comparison and its appendix use the runs documented on this page.
+The [exploratory experiments guide](docs/EXPLORATORY_EXPERIMENTS.md) describes the design, results, and evaluation protocol for both searches.
+
+| Branch | Experiment |
+| --- | --- |
+| [Learning-rate and target-rate grid](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-lr-tau-grid) | 12 configurations across actor learning rate, critic learning rate, and target update rate. |
+| [Extended hyperparameter search](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep) | 36 screening configurations across critic weight decay, OU noise scale, and batch size, followed by independent confirmation of two finalists. |
