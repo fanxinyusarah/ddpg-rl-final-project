@@ -25,4 +25,4 @@ The runner uses the model and training definitions from the existing notebook. I
 
 - [Result data](noise_comparison.json) contains all ten evaluation curves and the final return from each test episode.
 - [Full run archive](all_runs.zip) contains the training log, training rewards and losses, final evaluations, configuration, and actor and critic checkpoints for each run.
-- [Learning curves as a vector PDF](pendulum_noise_learning_curves.pdf) match the figure used in the report.
+- [Learning curves as a vector PDF](pendulum_noise_learning_curves.pdf) show the results from this standalone noise study.

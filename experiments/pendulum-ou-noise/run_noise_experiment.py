@@ -10,6 +10,25 @@ from pathlib import Path
 
 SCALES = (0.2, 0.02)
 SEEDS = tuple(range(5))
+TEST_SEEDS = tuple(range(20_000, 20_020))
+TRAINING_CONFIG = {
+    "env_id": "Pendulum-v1",
+    "episodes": 300,
+    "max_steps": 200,
+    "train_seeds": SEEDS,
+    "hidden": (400, 300),
+    "gamma": 0.99,
+    "tau": 0.001,
+    "actor_lr": 1e-4,
+    "critic_lr": 1e-3,
+    "critic_l2": 0.01,
+    "batch_size": 64,
+    "buffer_size": 1_000_000,
+    "ou_theta": 0.15,
+    "eval_every": 10,
+    "eval_episodes": 5,
+    "eval_seed_start": 10_000,
+}
 
 
 def load_notebook(path, out):
@@ -28,13 +47,13 @@ def load_notebook(path, out):
             selected = [n for n in body if isinstance(n, (ast.ClassDef, ast.FunctionDef))
                         and n.name in wanted]
         exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec"), scope)
-    cfg = scope["Config"]()
+    cfg = scope["Config"](**TRAINING_CONFIG)
     out.mkdir(parents=True, exist_ok=True)
     scope.update(
         DEVICE=scope["torch"].device("cpu"),
         OUT=out,
         EVAL_SEEDS=tuple(range(cfg.eval_seed_start, cfg.eval_seed_start + cfg.eval_episodes)),
-        TEST_SEEDS=tuple(range(cfg.test_seed_start, cfg.test_seed_start + cfg.test_episodes)),
+        TEST_SEEDS=TEST_SEEDS,
     )
     scope["torch"].set_num_threads(1)
     return scope
@@ -43,7 +62,7 @@ def load_notebook(path, out):
 def run_one(notebook, results, sigma, seed):
     """Train one seed at one noise scale and test on independent initial states."""
     scope = load_notebook(notebook, results / f"sigma_{sigma:g}")
-    cfg = scope["Config"](ou_sigma=sigma, train_seeds=SEEDS)
+    cfg = scope["Config"](**TRAINING_CONFIG, ou_sigma=sigma)
     agent, training = scope["train_one_seed"](seed, cfg)
     scores = scope["evaluate"](agent, cfg, scope["TEST_SEEDS"])
     row = {
@@ -54,7 +73,7 @@ def run_one(notebook, results, sigma, seed):
         "test_episode_sd": float(scores.std(ddof=1)),
         "eval_curve": training["evaluations"],
         "seconds": training["seconds"],
-        "config": scope["asdict"](cfg),
+        "config": scope["asdict"](cfg) | {"test_seed_start": TEST_SEEDS[0], "test_episodes": len(TEST_SEEDS)},
         "versions": {
             "python": sys.version.split()[0],
             "torch": scope["torch"].__version__,
@@ -75,7 +94,7 @@ def summarize(notebook, results, rows):
     import numpy as np
 
     scope = load_notebook(notebook, results)
-    cfg = scope["Config"]()
+    cfg = scope["Config"](**TRAINING_CONFIG)
     random_scores = scope["evaluate"](None, cfg, scope["TEST_SEEDS"], random_policy=True)
     random_eval = scope["evaluate"](None, cfg, scope["EVAL_SEEDS"], random_policy=True)
     report = {"random_test_mean": float(random_scores.mean()), "groups": [], "runs": rows}

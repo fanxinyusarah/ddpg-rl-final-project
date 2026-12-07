@@ -1,4 +1,4 @@
-"""Run the remaining five Pendulum configurations using the project notebook."""
+"""Reproduce the Pendulum configurations using the project notebook."""
 
 import argparse
 import ast
@@ -18,6 +18,17 @@ SETTINGS = (
     ("ou_sigma=0.4", {"ou_sigma": 0.4}),
 )
 SEEDS = (0, 1, 2)
+REPORT_CASES = dict(zip(
+    ("C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10"),
+    (
+        ("baseline", {"actor_lr": 1e-4, "tau": 0.001}),
+        ("tau=0.005", {"actor_lr": 1e-4}),
+        ("tau=0.01", {"actor_lr": 1e-4, "tau": 0.01}),
+        ("actor_lr=3e-4", {}),
+        ("actor_lr=3e-5", {"actor_lr": 3e-5}),
+        *SETTINGS,
+    ),
+))
 
 
 def load_notebook(notebook):
@@ -84,26 +95,38 @@ def summarize(notebook, out, overrides):
 
 
 def main():
-    """Run all five configurations and record the environment versions."""
+    """Run the selected configurations and record the environment versions."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("notebook", type=Path)
     parser.add_argument("--output", type=Path, default=Path("ddpg_pendulum_experiments"))
-    parser.add_argument("--jobs", type=int, default=3)
+    parser.add_argument("--jobs", type=int, default=3, help="Number of CPU workers")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--case", action="append", choices=REPORT_CASES,
+                           help="Run a report configuration. Repeat to select several.")
+    selection.add_argument("--all-report-configs", action="store_true",
+                           help="Run all ten report configurations.")
     args = parser.parse_args()
     notebook, out = args.notebook.resolve(), args.output.resolve()
-    if any((out / name).exists() for name, _ in SETTINGS):
-        parser.error("choose an output location without folders for these five configurations")
+    if args.jobs < 1:
+        parser.error("--jobs must be positive")
+    settings = SETTINGS
+    if args.all_report_configs:
+        settings = tuple(REPORT_CASES.values())
+    elif args.case:
+        settings = tuple(REPORT_CASES[case] for case in dict.fromkeys(args.case))
+    if any((out / name).exists() for name, _ in settings):
+        parser.error("choose an output directory without the selected configuration folders")
     os.environ["MPLBACKEND"] = "Agg"
     os.environ["SDL_VIDEODRIVER"] = "dummy"
     os.environ["SDL_AUDIODRIVER"] = "dummy"
     out.mkdir(parents=True, exist_ok=True)
-    remaining = {name: len(SEEDS) for name, _ in SETTINGS}
-    for name, _ in SETTINGS:
+    remaining = {name: len(SEEDS) for name, _ in settings}
+    for name, _ in settings:
         (out / name).mkdir()
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         jobs = {
             pool.submit(train, notebook, out / name, changes, seed): (name, changes)
-            for seed in SEEDS for name, changes in SETTINGS
+            for seed in SEEDS for name, changes in settings
         }
         for job in as_completed(jobs):
             job.result()

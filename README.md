@@ -1,2 +1,50 @@
-# ddpg-rl-final-project
-Reinforcement learning final project: DDPG for continuous control
+# DDPG on Pendulum-v1
+
+CSCI-SHU 375 Reinforcement Learning final project, NYU Shanghai. We implement Deep Deterministic Policy Gradient (DDPG) in PyTorch and evaluate continuous torque control in Gymnasium's Pendulum-v1. The report compares policies trained with and without critic weight decay.
+
+**Start here:** [DDPG implementation](DDPG_Pendulum_Reproduction.ipynb) · [Experiment configurations and saved results](ddpg_pendulum_experiments/README.md) · [Report source](report/main.tex)
+
+## Install
+
+Use Python 3.11. The report sweep runs on CPU.
+
+```sh
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+## Reproduce the report
+
+From the repository root, run the two configurations used in the main comparison:
+
+```sh
+python ddpg_pendulum_experiments/run_remaining_sweep.py \
+  DDPG_Pendulum_Reproduction.ipynb --case C4 --case C7 \
+  --output runs/report-comparison --jobs 2
+```
+
+To reproduce all ten configurations in the report appendix, replace `--case C4 --case C7` with `--all-report-configs` and use a new output directory. To read through the implementation interactively, open the notebook and select the project Python environment. Running its cells trains C5 and writes to `runs/notebook-c5/`.
+
+Each report configuration uses three independent training seeds (0–2) and 300 episodes of up to 200 steps. Every 10 episodes, and before training, the runner evaluates each agent without exploration noise on five fixed reset seeds (10000–10004). It writes the per-seed metrics, model weights, configuration, learning curve, and two demonstration rollouts.
+
+| Report example | Critic weight decay | Final evaluation return | Saved run |
+| --- | ---: | ---: | --- |
+| C4 | 0.01 | −100.05 ± 0.94 | [Configuration, results, and rollouts](ddpg_pendulum_experiments/actor_lr=3e-4/) |
+| C7 | 0 | −110.04 ± 10.76 | [Configuration, results, and rollouts](ddpg_pendulum_experiments/critic_l2=0/) |
+
+Returns are means ± sample standard deviations across training seeds. The report's [budget pilot figure](report/images/1000_episodes.png) shows the separate 1,000-episode run used to choose the 300-episode budget. The commands above reproduce the 300-episode sweep.
+
+## Repository contents
+
+| Location | Contents |
+| --- | --- |
+| [DDPG_Pendulum_Reproduction.ipynb](DDPG_Pendulum_Reproduction.ipynb) | Actor, critic, target networks, replay, OU exploration, training and noise-free evaluation. |
+| [ddpg_pendulum_experiments/](ddpg_pendulum_experiments/) | The ten report configurations and their reproducible runs. |
+| [report/](report/) | LaTeX source and figure assets. See [report sync notes](docs/REPORT_SYNC.md) for Overleaf. |
+| [ddpg_pendulum_results/](ddpg_pendulum_results/) | Earlier five-seed results, including held-out evaluation. |
+| [experiments/](experiments/) | Earlier environment checks and the separate OU noise study. |
+
+### Additional searches
+
+The [learning-rate and target-rate grid](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-lr-tau-grid) and the [extended hyperparameter search](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep) are exploratory runs preserved in their branches. The report comparison and its appendix use the runs documented on this page.
