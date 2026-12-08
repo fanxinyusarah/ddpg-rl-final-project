@@ -47,15 +47,17 @@ Returns are means ± sample standard deviations across training seeds. The repor
 | --- | --- |
 | [DDPG_Pendulum_Reproduction.ipynb](DDPG_Pendulum_Reproduction.ipynb) | Actor, critic, target networks, replay, OU exploration, training and noise-free evaluation. |
 | [ddpg_pendulum_experiments/](ddpg_pendulum_experiments/) | The ten report configurations and their reproducible runs. |
-| [report/](report/) | LaTeX source and figure assets. See [report sync notes](docs/REPORT_SYNC.md) for Overleaf. |
+| [report/](report/) | LaTeX source and figure assets for the [Overleaf project](https://www.overleaf.com/project/6b026e80ab1670395864465d). |
 | [ddpg_pendulum_results/](ddpg_pendulum_results/) | Final notebook outputs for both configurations and the four original report rollout videos. |
-| [experiments/](experiments/) | Earlier environment checks and the separate OU noise study. |
 
 ### Additional searches
 
-The [exploratory experiments guide](docs/EXPLORATORY_EXPERIMENTS.md) describes the design, results, and evaluation protocol for both searches.
-
 | Branch | Experiment |
 | --- | --- |
-| [Learning-rate and target-rate grid](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-lr-tau-grid) | 12 configurations across actor learning rate, critic learning rate, and target update rate. |
-| [Extended hyperparameter search](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep) | 36 screening configurations across critic weight decay, OU noise scale, and batch size, followed by independent confirmation of two finalists. |
+| [Learning-rate and target-rate grid](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-lr-tau-grid) | 12 configurations across actor learning rate, critic learning rate, and target update rate. [Ranked results](https://github.com/fanxinyusarah/ddpg-rl-final-project/blob/codex/pendulum-lr-tau-grid/ddpg_pendulum_experiments/learning-rate-tau-grid/ranking.csv) |
+| [Extended hyperparameter search](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep) | 36 configurations across critic weight decay, OU noise scale, and batch size, with independent confirmation of two finalists on 20 held-out starting states. [Results and figures](https://github.com/fanxinyusarah/ddpg-rl-final-project/tree/codex/pendulum-extended-sweep/ddpg_pendulum_experiments/extended-sweep) |
+
+### Report synchronization
+
+Changes to `report/` on `main` trigger the [Overleaf synchronization workflow](.github/workflows/sync-overleaf.yml). Open the [Overleaf project](https://www.overleaf.com/project/6b026e80ab1670395864465d) and recompile `main.tex` to see the PDF. The workflow stops when it detects independent Overleaf edits. Merge those edits into the matching GitHub file before syncing again.
+
