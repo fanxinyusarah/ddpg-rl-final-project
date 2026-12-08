@@ -14,6 +14,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
+## Run the final comparison in the notebook
+
+Open [the notebook](DDPG_Pendulum_Reproduction.ipynb) from the repository root and select **Run All** with the project Python kernel. By default it loads the saved training logs and checkpoints for both configurations, then renders the learning curves, summary statistics, and seed-0 rollouts inline. Set `TRAIN_FROM_SCRATCH = True` in the configuration cell to train both configurations again.
+
+The notebook uses the existing [well-performing](ddpg_pendulum_results/well-performing/) and [suboptimal](ddpg_pendulum_results/suboptimal/) output folders.
+
 ## Reproduce the initial sweep
 
 From the repository root, run C4 and C7 with the three training seeds used in the initial sweep:
@@ -24,7 +30,7 @@ python ddpg_pendulum_experiments/run_remaining_sweep.py \
   --output runs/report-comparison --jobs 2
 ```
 
-To reproduce all ten configurations in the report appendix, replace `--case C4 --case C7` with `--all-report-configs` and use a new output directory. To read through the implementation interactively, open the notebook and select the project Python environment. The notebook on `main` is configured for the five-seed suboptimal run.
+To reproduce all ten configurations in the report appendix, replace `--case C4 --case C7` with `--all-report-configs` and use a new output directory.
 
 Each configuration in the initial sweep uses three independent training seeds (0–2) and 300 episodes of up to 200 steps. Every 10 episodes, and before training, the runner evaluates each agent without exploration noise on five fixed reset seeds (10000–10004). It writes the per-seed metrics, model weights, configuration, learning curve, and two demonstration rollouts.
 
@@ -42,7 +48,7 @@ Returns are means ± sample standard deviations across training seeds. The repor
 | [DDPG_Pendulum_Reproduction.ipynb](DDPG_Pendulum_Reproduction.ipynb) | Actor, critic, target networks, replay, OU exploration, training and noise-free evaluation. |
 | [ddpg_pendulum_experiments/](ddpg_pendulum_experiments/) | The ten report configurations and their reproducible runs. |
 | [report/](report/) | LaTeX source and figure assets. See [report sync notes](docs/REPORT_SYNC.md) for Overleaf. |
-| [ddpg_pendulum_results/](ddpg_pendulum_results/) | Earlier notebook outputs, the four report rollout videos, and a guide to the final comparison. |
+| [ddpg_pendulum_results/](ddpg_pendulum_results/) | Final notebook outputs for both configurations and the four original report rollout videos. |
 | [experiments/](experiments/) | Earlier environment checks and the separate OU noise study. |
 
 ### Additional searches
