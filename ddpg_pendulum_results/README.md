@@ -17,4 +17,4 @@ The final main-text comparison uses the two notebook runs above, generated in th
 | Well-performing | 0.01 | −99.88 ± 1.18 |
 | Suboptimal | 0 | −108.81 ± 8.34 |
 
-See the final training and evaluation plots for the [well-performing](../report/images/well-performing-learning-curves.png) and [suboptimal](../report/images/suboptimal-learning-curves.png) configurations and [the report source](../report/main.tex). The report's appendix summarizes the separate three-seed [initial parameter sweep](../ddpg_pendulum_experiments/).
+See the final training and evaluation plots for the [well-performing](well-performing/learning_curves.png) and [suboptimal](suboptimal/learning_curves.png) configurations and [the report on Overleaf](https://www.overleaf.com/project/6b026e80ab1670395864465d). The report's appendix summarizes the separate three-seed [initial parameter sweep](../ddpg_pendulum_experiments/).
