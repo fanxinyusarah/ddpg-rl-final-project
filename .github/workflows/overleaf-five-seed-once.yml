@@ -92,23 +92,43 @@ jobs:
               section[:result.start()] + r"$-99.88 \pm 1.18$" + result["link"] + r"$-108.81 \pm 8.34$"
               + section[result.end():]
           )
-          figures = [
-              match for match in re.finditer(r"\\begin\{figure\}.*?\\end\{figure\}", section, re.S)
-              if r"\label{fig:config-comparison}" in match.group()
-          ]
-          assert len(figures) == 1, "Could not uniquely locate the comparison figure."
-          figure = figures[0]
-          image = r"    \includegraphics[width=\linewidth]{images/training_evaluation_5seeds.pdf}"
-          if image not in figure.group():
-              include = r"(?m)^[ \t]*\\includegraphics[^\r\n]*\{images/[^\r\n{}]+\}(?:\\hfill)?[ \t]*"
-              includes = list(re.finditer(include, figure.group()))
-              assert 1 <= len(includes) <= 2, "Unexpected source layout for the comparison figure."
-              if len(includes) == 2:
-                  assert not figure.group()[includes[0].end():includes[1].start()].strip(), "The comparison plot layout has nested blocks."
-              new_figure = figure.group()[:includes[0].start()] + image + figure.group()[includes[-1].end():]
-              section = section[:figure.start()] + new_figure + section[figure.end():]
-          
-          document_text = text[:begin] + section + text[end:]
+          updated = text[:begin] + section + text[end:]
+          references = set(re.findall(r"\\(?:ref|autoref)\s*\{([^}]+)\}", section))
+          references.add("fig:config-comparison")
+          matches = []
+          by_asset = []
+          for fig in re.finditer(r"\\begin\s*\{(figure\*?)\}.*?\\end\s*\{\1\}", updated, re.S):
+              if updated[updated.rfind("\n", 0, fig.start()) + 1:fig.start()].lstrip().startswith("%"):
+                  continue
+              block = fig.group()
+              labels = set(re.findall(r"\\label\s*\{([^}]+)\}", block))
+              if labels & references:
+                  matches.append(fig)
+              if (
+                  "training_evaluation_comparison.pdf" in block
+                  or "training_evaluation_5seeds.pdf" in block
+                  or ("best-performing_curve" in block and "suboptimal" in block)
+                  or (begin <= fig.start() < begin + len(section)
+                      and re.search(r"training", block, re.I)
+                      and re.search(r"evaluation", block, re.I))
+              ):
+                  by_asset.append(fig)
+          if len(matches) != 1:
+              matches = by_asset
+          assert len(matches) == 1, "Could not identify one comparison figure (looked at local references and figure files)."
+          figure = matches[0]
+          labels = re.findall(r"\\label\s*\{([^}]+)\}", figure.group())
+          if not labels and "fig:config-comparison" in section:
+              labels = ["fig:config-comparison"]
+          new_figure = eol.join([
+              r"\begin{figure}[htbp]",
+              r"    \centering",
+              r"    \includegraphics[width=\linewidth]{images/training_evaluation_5seeds.pdf}",
+              r"    \caption{Training and evaluation returns for the well-performing and suboptimal configurations. Each panel overlays training and evaluation for one configuration.}",
+              *[r"    \label{" + label + "}" for label in labels],
+              r"\end{figure}",
+          ])
+          document_text = updated[:figure.start()] + new_figure + updated[figure.end():]
           pdf = source.read_bytes()
           assert pdf.startswith(b"%PDF-"), "Expected a PDF comparison plot."
           destination = project / "images" / "training_evaluation_5seeds.pdf"
