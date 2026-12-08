@@ -1,0 +1,41 @@
+{
+  "C4": {
+    "preserved_checkpoint_sha256": "5b958a04da3c50676bcd1f44855066587c2dd4684c86c20054a13f082dff289d",
+    "actor_tensors_identical_in_rerun": false,
+    "critic_tensors_identical_in_rerun": false,
+    "metrics_match_original_ignoring_elapsed_time": {
+      "0": false,
+      "1": false,
+      "2": false
+    },
+    "preserved_rollouts": [
+      "https://github.com/fanxinyusarah/ddpg-rl-final-project/blob/66c271336d/ddpg_pendulum_experiments/actor_lr=3e-4/greedy_rollout_train_0_env_30000.html",
+      "https://github.com/fanxinyusarah/ddpg-rl-final-project/blob/66c271336d/ddpg_pendulum_experiments/actor_lr=3e-4/greedy_rollout_train_0_env_30001.html"
+    ]
+  },
+  "C7": {
+    "preserved_checkpoint_sha256": "cfce65181983096c836f1abb85f8a0e460c53949367fada064533e5f4ad28aac",
+    "actor_tensors_identical_in_rerun": true,
+    "critic_tensors_identical_in_rerun": true,
+    "metrics_match_original_ignoring_elapsed_time": {
+      "0": true,
+      "1": true,
+      "2": true
+    },
+    "preserved_rollouts": [
+      "https://github.com/fanxinyusarah/ddpg-rl-final-project/blob/66c271336d/ddpg_pendulum_experiments/critic_l2=0/greedy_rollout_train_0_env_30000.html",
+      "https://github.com/fanxinyusarah/ddpg-rl-final-project/blob/66c271336d/ddpg_pendulum_experiments/critic_l2=0/greedy_rollout_train_0_env_30001.html"
+    ]
+  },
+  "runtime": {
+    "python": "3.11.15",
+    "architecture": "arm64",
+    "system": "Darwin",
+    "torch": "2.7.1",
+    "gymnasium": "1.2.2",
+    "numpy": "2.1.3",
+    "device": "cpu",
+    "torch_intraop_threads_per_seed": 1,
+    "code_commit": "66c271336d"
+  }
+}
