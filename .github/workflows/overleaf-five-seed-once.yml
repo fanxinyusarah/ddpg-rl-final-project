@@ -1,0 +1,90 @@
+name: Apply the original notebook figures to Overleaf
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ddpg-overleaf
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /report/images/*-learning-curves.png
+          sparse-checkout-cone-mode: false
+      - name: Update only the comparison subsection and its new figure
+        shell: bash
+        env:
+          OVERLEAF_GIT_TOKEN: ${{ secrets.OVERLEAF_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' git ;;
+            *Password*) printf '%s\n' "$OVERLEAF_GIT_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 LC_ALL=C
+          git -c credential.helper= clone https://git@git.overleaf.com/6b026e80ab1670395864465d "$work/project"
+          project="$work/project"
+          python3 - "$project" report/images <<'PYTHON'
+          import hashlib
+          from pathlib import Path
+          import sys
+          
+          project, source = map(Path, sys.argv[1:])
+          main = project / "main.tex"
+          text = main.read_bytes()
+          new = text
+          pending = []
+          for name in ("well-performing", "suboptimal"):
+              before = f"images/{name}-5seeds.pdf".encode()
+              after = f"images/{name}-learning-curves.png".encode()
+              if new.count(before) == 1 and after not in new:
+                  new = new.replace(before, after, 1)
+              elif new.count(after) != 1 or before in new:
+                  raise SystemExit(f"Could not uniquely match the {name} comparison figure in Overleaf.")
+              target = project / after.decode()
+              data = (source / target.name).read_bytes()
+              assert data.startswith(b"\x89PNG\r\n\x1a\n")
+              assert not target.is_symlink() and not target.parent.is_symlink()
+              assert not target.exists() or target.read_bytes() == data, target.name
+              pending.append((target, data))
+          for target, data in pending:
+              if not target.exists():
+                  target.write_bytes(data)
+              print("Verified notebook PNG:", target.name, hashlib.sha256(data).hexdigest())
+          if new != text:
+              main.write_bytes(new)
+          PYTHON
+          git -C "$project" add -- main.tex images/well-performing-learning-curves.png images/suboptimal-learning-curves.png
+          if git -C "$project" diff --cached --quiet; then
+            echo "Overleaf already contains the verified five-seed comparison."
+            exit 0
+          fi
+          if git -C "$project" diff --cached --name-only | grep -Ev '^(main\.tex|images/(well-performing|suboptimal)-learning-curves\.png)$'; then
+            echo "Unexpected paths in the Overleaf change." >&2
+            exit 1
+          fi
+          git -C "$project" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Use original notebook training and evaluation figures'
+          branch=$(git -C "$project" symbolic-ref --short HEAD)
+          commit=$(git -C "$project" rev-parse HEAD)
+          git -C "$project" -c credential.helper= push origin "HEAD:refs/heads/$branch"
+          remote=$(git -C "$project" -c credential.helper= ls-remote --refs origin "refs/heads/$branch")
+          test "${remote%%$'\t'*}" = "$commit"
+          echo "Verified the five-seed comparison on Overleaf at $commit."

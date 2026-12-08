@@ -17,4 +17,4 @@ The final main-text comparison uses a separate rerun of both configurations in o
 | Well-performing | 0.01 | −99.88 ± 1.18 |
 | Suboptimal | 0 | −108.81 ± 8.34 |
 
-See [the final training and evaluation figure](../report/images/training_evaluation_comparison.pdf) and [the report source](../report/main.tex). The two notebook-output folders above record an earlier run. The report's appendix summarizes the separate three-seed [initial parameter sweep](../ddpg_pendulum_experiments/).
+See the final training and evaluation plots for the [well-performing](../report/images/well-performing-learning-curves.png) and [suboptimal](../report/images/suboptimal-learning-curves.png) configurations and [the report source](../report/main.tex). The two notebook-output folders above record an earlier run. The report's appendix summarizes the separate three-seed [initial parameter sweep](../ddpg_pendulum_experiments/).

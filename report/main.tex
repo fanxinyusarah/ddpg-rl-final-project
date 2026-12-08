@@ -737,13 +737,20 @@ $T$ & $200$ \\
 
 
 \subsection{Performance during Training and Evaluation}
-Figure~\ref{fig:config-comparison} compares the two configurations using the same five training seeds ($0$--$4$). Both configurations were trained in the same CPU environment. For training, we smooth each run with a trailing $10$-episode mean. Evaluation uses five fixed initial states without exploration noise. The lines show means across training seeds, and the shaded bands show one sample standard deviation on either side of the mean.
+Figures~\ref{fig:config-comparison} and~\ref{fig:config-comparison-suboptimal} compare the two configurations using the same five training seeds ($0$--$4$). Both configurations were trained in the same CPU environment. For training, we smooth each run with a trailing $10$-episode mean. Evaluation uses five fixed initial states without exploration noise. The lines show means across training seeds, and the shaded bands show one sample standard deviation on either side of the mean.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=\linewidth]{images/training_evaluation_comparison.pdf}
-    \caption{Training and evaluation returns for the well-performing and suboptimal configurations. Each panel overlays training and evaluation for one configuration.}
+    \includegraphics[width=\linewidth]{images/well-performing-learning-curves.png}
+    \caption{Training and evaluation returns for the well-performing configuration across five training seeds.}
     \label{fig:config-comparison}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{images/suboptimal-learning-curves.png}
+    \caption{Training and evaluation returns for the suboptimal configuration across five training seeds.}
+    \label{fig:config-comparison-suboptimal}
 \end{figure}
 
 Both configurations improve rapidly in the first $40$ episodes. Later in training, the smoothed training return drops for the suboptimal configuration and remains relatively steady for the well-performing one. The only parameter difference is critic weight decay, which is set to zero in the suboptimal configuration. At episode $300$, the evaluation returns are $-99.88 \pm 1.18$ for the well-performing configuration and $-108.81 \pm 8.34$ for the suboptimal one (mean and sample standard deviation across five training seeds).
@@ -1223,4 +1230,3 @@ Farama Foundation.
 \end{thebibliography}
 
 \end{document}
-
