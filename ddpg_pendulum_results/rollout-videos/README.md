@@ -7,4 +7,4 @@ The four videos replay the original training-seed-0 checkpoints used in the repo
 | 1 | 30000 | [MP4](well-performing-simulation-1.mp4) | [MP4](suboptimal-simulation-1.mp4) |
 | 2 | 30001 | [MP4](well-performing-simulation-2.mp4) | [MP4](suboptimal-simulation-2.mp4) |
 
-The [five-seed rerun](../five-seed-rerun/) contains the aggregate training and evaluation results.
+See the [results guide](../README.md) for the final five-seed comparison.
