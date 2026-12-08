@@ -1,4 +1,4 @@
-name: Clarify five-seed report statistics in Overleaf
+name: Keep the main Overleaf comparison focused on five seeds
 
 on:
   workflow_dispatch:
@@ -63,14 +63,14 @@ jobs:
               b"images/well-performing-learning-curves.png", b"images/suboptimal-learning-curves.png",
           ):
               assert token in section, "The live comparison differs from the verified five-seed version."
-          old = b"Both configurations were trained in the same CPU environment."
-          new = b"We reran both selected configurations in the same CPU environment after the three-seed hyperparameter sweep in the appendix."
+          old = b"We reran both selected configurations in the same CPU environment after the three-seed hyperparameter sweep in the appendix."
+          new = b"Both configurations were trained in the same CPU environment."
           if old in section:
               assert section.count(old) == 1 and new not in section
               main.write_bytes(text[:start] + section.replace(old, new, 1) + text[end:])
           else:
               assert section.count(new) == 1
-          print("Verified five-seed statistics, both notebook figures, and the distinction from the three-seed sweep.")
+          print("Verified five-seed statistics, both notebook figures, in the main comparison.")
           PYTHON
           git -C "$project" add -- main.tex
           if git -C "$project" diff --cached --quiet; then
@@ -81,7 +81,7 @@ jobs:
             echo "Unexpected paths in the Overleaf change." >&2
             exit 1
           fi
-          git -C "$project" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Clarify five-seed report statistics'
+          git -C "$project" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Keep the main report comparison focused on five seeds'
           branch=$(git -C "$project" symbolic-ref --short HEAD)
           commit=$(git -C "$project" rev-parse HEAD)
           git -C "$project" -c credential.helper= push origin "HEAD:refs/heads/$branch"
