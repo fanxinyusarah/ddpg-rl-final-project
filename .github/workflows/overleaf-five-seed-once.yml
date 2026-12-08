@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: |
-            /ddpg_pendulum_results/five-seed-rerun/training_evaluation_5seeds.pdf
+            /ddpg_pendulum_results/five-seed-rerun/*-5seeds.pdf
           sparse-checkout-cone-mode: false
       - name: Update only the comparison subsection and its new figure
         shell: bash
@@ -42,8 +42,7 @@ jobs:
           export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 LC_ALL=C
           git -c credential.helper= clone https://git@git.overleaf.com/6b026e80ab1670395864465d "$work/project"
           project="$work/project"
-          figure=images/training_evaluation_5seeds.pdf
-          python3 - "$project" ddpg_pendulum_results/five-seed-rerun/training_evaluation_5seeds.pdf <<'PYTHON'
+          python3 - "$project" ddpg_pendulum_results/five-seed-rerun <<'PYTHON'
           import hashlib
           from pathlib import Path
           import re
@@ -92,84 +91,54 @@ jobs:
               section[:result.start()] + r"$-99.88 \pm 1.18$" + result["link"] + r"$-108.81 \pm 8.34$"
               + section[result.end():]
           )
-          updated = text[:begin] + section + text[end:]
-          references = set(re.findall(r"\\(?:ref|autoref)\s*\{([^}]+)\}", section))
-          references.add("fig:config-comparison")
-          matches = []
-          by_asset = []
-          for fig in re.finditer(r"\\begin\s*\{(figure\*?)\}.*?\\end\s*\{\1\}", updated, re.S):
-              if updated[updated.rfind("\n", 0, fig.start()) + 1:fig.start()].lstrip().startswith("%"):
+          figure_pattern = r"\\begin\s*\{(figure\*?)\}.*?\\end\s*\{\1\}"
+          include_pattern = r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{(?P<path>[^}]+)\}"
+          classes = {"well-performing": [], "suboptimal": []}
+          for figure in re.finditer(figure_pattern, section, re.S):
+              if section[section.rfind("\n", 0, figure.start()) + 1:figure.start()].lstrip().startswith("%"):
                   continue
-              block = fig.group()
-              labels = set(re.findall(r"\\label\s*\{([^}]+)\}", block))
-              if labels & references:
-                  matches.append(fig)
-              if (
-                  "training_evaluation_comparison.pdf" in block
-                  or "training_evaluation_5seeds.pdf" in block
-                  or ("best-performing_curve" in block and "suboptimal" in block)
-                  or (begin <= fig.start() < begin + len(section)
-                      and re.search(r"training", block, re.I)
-                      and re.search(r"evaluation", block, re.I))
-              ):
-                  by_asset.append(fig)
-          if len(matches) != 1:
-              matches = by_asset
-          if len(matches) != 1:
-              print("Candidate figure count:", len(matches))
-              print("Comparison references:", len(references))
-              for idx, fig in enumerate(re.finditer(r"\\begin\s*\{(figure\*?)\}.*?\\end\s*\{\1\}", updated, re.S), 1):
-                  block = fig.group()
-                  prefix = updated[updated.rfind("\n", 0, fig.start()) + 1:fig.start()]
-                  if prefix.lstrip().startswith("%"):
+              for image in re.finditer(include_pattern, figure.group()):
+                  basename = Path(image["path"]).name.lower()
+                  if ("well" in basename or "best" in basename) and ("curve" in basename or "5seeds" in basename):
+                      kind = "well-performing"
+                  elif "suboptimal" in basename and ("curve" in basename or "5seeds" in basename):
+                      kind = "suboptimal"
+                  else:
                       continue
-                  paths = re.findall(r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", block)
-                  tags = [
-                      [tag for tag in ("well", "best", "suboptimal", "curve", "evaluation", "comparison", "sanity", "frame_", "5seed")
-                       if tag in asset.lower()]
-                      for asset in paths
-                  ]
-                  print("Figure", idx, "within comparison", begin <= fig.start() < begin + len(section),
-                        "referenced", bool(set(re.findall(r"\\label\s*\{([^}]+)\}", block)) & references),
-                        "caption mentions training/eval", "training" in block.lower(), "evaluation" in block.lower(),
-                        "image tags", tags)
-              print("Contains comparison asset outside regular figures:", "training_evaluation_comparison.pdf" in updated)
-              print("Figure fragments in the comparison subsection:",
-                    section.count(r"\begin{figure}"), section.count(r"\begin{figure*}"),
-                    section.count(r"\includegraphics"), section.count(r"\begin{minipage}"))
-          assert len(matches) == 1, "Could not identify one comparison figure (looked at local references and figure files)."
-          figure = matches[0]
-          labels = re.findall(r"\\label\s*\{([^}]+)\}", figure.group())
-          if not labels and "fig:config-comparison" in section:
-              labels = ["fig:config-comparison"]
-          new_figure = eol.join([
-              r"\begin{figure}[htbp]",
-              r"    \centering",
-              r"    \includegraphics[width=\linewidth]{images/training_evaluation_5seeds.pdf}",
-              r"    \caption{Training and evaluation returns for the well-performing and suboptimal configurations. Each panel overlays training and evaluation for one configuration.}",
-              *[r"    \label{" + label + "}" for label in labels],
-              r"\end{figure}",
-          ])
-          document_text = updated[:figure.start()] + new_figure + updated[figure.end():]
-          pdf = source.read_bytes()
-          assert pdf.startswith(b"%PDF-"), "Expected a PDF comparison plot."
-          destination = project / "images" / "training_evaluation_5seeds.pdf"
-          assert destination.parent.is_dir(), "The project's images directory is missing."
-          assert not destination.exists() or destination.read_bytes() == pdf, "A different plot already uses the new filename."
-          assert eol in document_text
-          if not destination.exists():
-              destination.write_bytes(pdf)
+                  classes[kind].append((figure.start() + image.start("path"), figure.start() + image.end("path")))
+          assert all(len(matches) == 1 for matches in classes.values()), "Expected exactly one curve for each configuration."
+          
+          changes = []
+          files = {}
+          for kind, (span,) in classes.items():
+              name = f"{kind}-5seeds.pdf"
+              destination = project / "images" / name
+              pdf = (source / name).read_bytes()
+              assert pdf.startswith(b"%PDF-"), "Expected a PDF plot."
+              assert destination.parent.is_dir() and not destination.parent.is_symlink(), "Invalid images directory."
+              assert not destination.is_symlink(), "Invalid PDF path."
+              assert not destination.exists() or destination.read_bytes() == pdf, "A different plot already uses this filename."
+              files[destination] = pdf
+              changes.append((*span, "images/" + name))
+          
+          for first, last, path in sorted(changes, reverse=True):
+              section = section[:first] + path + section[last:]
+          section = section.replace("(3 training seeds)", "(5 training seeds)")
+          document_text = text[:begin] + section + text[end:]
+          for destination, pdf in files.items():
+              if not destination.exists():
+                  destination.write_bytes(pdf)
+              print("Verified PDF SHA-256:", hashlib.sha256(pdf).hexdigest())
           if document_text.encode("utf-8") != old:
               document.write_bytes(document_text.encode("utf-8"))
-          print("Five-seed subsection and figure verified.")
-          print("Figure SHA-256:", hashlib.sha256(pdf).hexdigest())
+          print("Verified the five-seed results and the two existing figure references.")
           PYTHON
-          git -C "$project" add -- main.tex "$figure"
+          git -C "$project" add -- main.tex images/well-performing-5seeds.pdf images/suboptimal-5seeds.pdf
           if git -C "$project" diff --cached --quiet; then
             echo "Overleaf already contains the verified five-seed comparison."
             exit 0
           fi
-          if git -C "$project" diff --cached --name-only | grep -Ev '^(main\.tex|images/training_evaluation_5seeds\.pdf)$'; then
+          if git -C "$project" diff --cached --name-only | grep -Ev '^(main\.tex|images/(well-performing|suboptimal)-5seeds\.pdf)$'; then
             echo "Unexpected paths in the Overleaf change." >&2
             exit 1
           fi
