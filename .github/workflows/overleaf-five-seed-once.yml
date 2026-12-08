@@ -115,6 +115,28 @@ jobs:
                   by_asset.append(fig)
           if len(matches) != 1:
               matches = by_asset
+          if len(matches) != 1:
+              print("Candidate figure count:", len(matches))
+              print("Comparison references:", len(references))
+              for idx, fig in enumerate(re.finditer(r"\\begin\s*\{(figure\*?)\}.*?\\end\s*\{\1\}", updated, re.S), 1):
+                  block = fig.group()
+                  prefix = updated[updated.rfind("\n", 0, fig.start()) + 1:fig.start()]
+                  if prefix.lstrip().startswith("%"):
+                      continue
+                  paths = re.findall(r"\\includegraphics(?:\s*\[[^\]]*\])?\s*\{([^}]+)\}", block)
+                  tags = [
+                      [tag for tag in ("well", "best", "suboptimal", "curve", "evaluation", "comparison", "sanity", "frame_", "5seed")
+                       if tag in asset.lower()]
+                      for asset in paths
+                  ]
+                  print("Figure", idx, "within comparison", begin <= fig.start() < begin + len(section),
+                        "referenced", bool(set(re.findall(r"\\label\s*\{([^}]+)\}", block)) & references),
+                        "caption mentions training/eval", "training" in block.lower(), "evaluation" in block.lower(),
+                        "image tags", tags)
+              print("Contains comparison asset outside regular figures:", "training_evaluation_comparison.pdf" in updated)
+              print("Figure fragments in the comparison subsection:",
+                    section.count(r"\begin{figure}"), section.count(r"\begin{figure*}"),
+                    section.count(r"\includegraphics"), section.count(r"\begin{minipage}"))
           assert len(matches) == 1, "Could not identify one comparison figure (looked at local references and figure files)."
           figure = matches[0]
           labels = re.findall(r"\\label\s*\{([^}]+)\}", figure.group())
