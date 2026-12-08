@@ -74,8 +74,24 @@ jobs:
               section, "using the same three training seeds.",
               "using the same five training seeds ($0$--$4$). Both configurations were trained in the same CPU environment.",
           )
-          section = update_once(section, r"-100.05 \pm 0.94", r"-99.88 \pm 1.18")
-          section = update_once(section, r"-110.04 \pm 10.76", r"-108.81 \pm 8.34")
+          score = r"\$\s*-?\d+(?:\.\d+)?\s*\\pm\s*\d+(?:\.\d+)?\s*\$"
+          score_pair = re.compile(
+              rf"(?P<good>{score})(?P<link>\s+for the well-performing configuration and\s+)"
+              rf"(?P<bad>{score})(?=\s+for the suboptimal (?:one|configuration))"
+          )
+          matches = list(score_pair.finditer(section))
+          if not matches:
+              score_pair = re.compile(
+                  rf"(?<=the evaluation returns are )(?P<good>{score})"
+                  rf"(?P<link>\s+and\s+)(?P<bad>{score})(?=\s+for the well-performing and suboptimal)"
+              )
+              matches = list(score_pair.finditer(section))
+          assert len(matches) == 1, "Could not match the two final evaluation scores to their configurations."
+          result = matches[0]
+          section = (
+              section[:result.start()] + r"$-99.88 \pm 1.18$" + result["link"] + r"$-108.81 \pm 8.34$"
+              + section[result.end():]
+          )
           figures = [
               match for match in re.finditer(r"\\begin\{figure\}.*?\\end\{figure\}", section, re.S)
               if r"\label{fig:config-comparison}" in match.group()
@@ -84,7 +100,7 @@ jobs:
           figure = figures[0]
           image = r"    \includegraphics[width=\linewidth]{images/training_evaluation_5seeds.pdf}"
           if image not in figure.group():
-              include = r"(?m)^[ \t]*\\includegraphics[^\r\n]*\{images/training_evaluation_comparison\.pdf\}(?:\\hfill)?[ \t]*"
+              include = r"(?m)^[ \t]*\\includegraphics[^\r\n]*\{images/[^\r\n{}]+\}(?:\\hfill)?[ \t]*"
               includes = list(re.finditer(include, figure.group()))
               assert 1 <= len(includes) <= 2, "Unexpected source layout for the comparison figure."
               if len(includes) == 2:
