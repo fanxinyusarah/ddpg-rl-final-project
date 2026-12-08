@@ -14,11 +14,13 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-## Run the final comparison in the notebook
+## Run one configuration in the notebook
 
-Open [the notebook](DDPG_Pendulum_Reproduction.ipynb) from the repository root and select **Run All** with the project Python kernel. By default it loads the saved training logs and checkpoints for both configurations, then renders the learning curves, summary statistics, and seed-0 rollouts inline. Set `TRAIN_FROM_SCRATCH = True` in the configuration cell to train both configurations again.
+Open [the notebook](DDPG_Pendulum_Reproduction.ipynb) from the repository root with the project Python kernel. **Run All** trains one configuration and generates its learning curve, summary, and seed-0 rollouts. The default configuration uses critic weight decay `0.01` and five training seeds (0–4).
 
-The notebook uses the existing [well-performing](ddpg_pendulum_results/well-performing/) and [suboptimal](ddpg_pendulum_results/suboptimal/) output folders.
+Before running the notebook, change `OUT` in the setup cell to an empty output directory. The default `OUT` points to the saved well-performing run, and Run All overwrites any files with the same names. To run a different setting, edit `Config` in the configuration cell. The suboptimal setting uses `critic_l2 = 0`.
+
+The final report runs are available in [well-performing](ddpg_pendulum_results/well-performing/) and [suboptimal](ddpg_pendulum_results/suboptimal/).
 
 ## Reproduce the initial sweep
 
