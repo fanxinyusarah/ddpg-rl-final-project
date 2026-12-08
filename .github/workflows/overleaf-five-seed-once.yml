@@ -1,0 +1,124 @@
+name: Apply the five-seed comparison to Overleaf
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ddpg-overleaf
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /ddpg_pendulum_results/five-seed-rerun/training_evaluation_5seeds.pdf
+          sparse-checkout-cone-mode: false
+      - name: Update only the comparison subsection and its new figure
+        shell: bash
+        env:
+          OVERLEAF_GIT_TOKEN: ${{ secrets.OVERLEAF_GIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cat > "$work/askpass" <<'SH'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' git ;;
+            *Password*) printf '%s\n' "$OVERLEAF_GIT_TOKEN" ;;
+            *) exit 1 ;;
+          esac
+          SH
+          chmod 700 "$work/askpass"
+          export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0 LC_ALL=C
+          git -c credential.helper= clone https://git@git.overleaf.com/6b026e80ab1670395864465d "$work/project"
+          project="$work/project"
+          figure=images/training_evaluation_5seeds.pdf
+          python3 - "$project" ddpg_pendulum_results/five-seed-rerun/training_evaluation_5seeds.pdf <<'PYTHON'
+          import hashlib
+          from pathlib import Path
+          import re
+          import sys
+          
+          project, source = (Path(arg) for arg in sys.argv[1:])
+          document = project / "main.tex"
+          old = document.read_bytes()
+          text = old.decode("utf-8")
+          eol = "\r\n" if "\r\n" in text else "\n"
+          title = r"\subsection{Performance during Training and Evaluation}"
+          assert text.count(title) == 1, "Could not uniquely locate the comparison subsection."
+          begin = text.index(title)
+          boundary = re.search(r"(?m)^\\(?:subsection|section)\{", text[begin + len(title):])
+          assert boundary is not None, "Could not locate the end of the comparison subsection."
+          end = begin + len(title) + boundary.start()
+          section = text[begin:end]
+          
+          
+          def update_once(body, old, new):
+              if body.count(new) == 1 and old not in body:
+                  return body
+              assert body.count(old) == 1 and new not in body, "The comparison paragraph differs from its known version."
+              return body.replace(old, new, 1)
+          
+          
+          section = update_once(
+              section, "using the same three training seeds.",
+              "using the same five training seeds ($0$--$4$). Both configurations were trained in the same CPU environment.",
+          )
+          section = update_once(section, r"-100.05 \pm 0.94", r"-99.88 \pm 1.18")
+          section = update_once(section, r"-110.04 \pm 10.76", r"-108.81 \pm 8.34")
+          figures = [
+              match for match in re.finditer(r"\\begin\{figure\}.*?\\end\{figure\}", section, re.S)
+              if r"\label{fig:config-comparison}" in match.group()
+          ]
+          assert len(figures) == 1, "Could not uniquely locate the comparison figure."
+          figure = figures[0]
+          image = r"    \includegraphics[width=\linewidth]{images/training_evaluation_5seeds.pdf}"
+          if image not in figure.group():
+              include = r"(?m)^[ \t]*\\includegraphics[^\r\n]*\{images/training_evaluation_comparison\.pdf\}(?:\\hfill)?[ \t]*"
+              includes = list(re.finditer(include, figure.group()))
+              assert 1 <= len(includes) <= 2, "Unexpected source layout for the comparison figure."
+              if len(includes) == 2:
+                  assert not figure.group()[includes[0].end():includes[1].start()].strip(), "The comparison plot layout has nested blocks."
+              new_figure = figure.group()[:includes[0].start()] + image + figure.group()[includes[-1].end():]
+              section = section[:figure.start()] + new_figure + section[figure.end():]
+          
+          document_text = text[:begin] + section + text[end:]
+          pdf = source.read_bytes()
+          assert pdf.startswith(b"%PDF-"), "Expected a PDF comparison plot."
+          destination = project / "images" / "training_evaluation_5seeds.pdf"
+          assert destination.parent.is_dir(), "The project's images directory is missing."
+          assert not destination.exists() or destination.read_bytes() == pdf, "A different plot already uses the new filename."
+          assert eol in document_text
+          if not destination.exists():
+              destination.write_bytes(pdf)
+          if document_text.encode("utf-8") != old:
+              document.write_bytes(document_text.encode("utf-8"))
+          print("Five-seed subsection and figure verified.")
+          print("Figure SHA-256:", hashlib.sha256(pdf).hexdigest())
+          PYTHON
+          git -C "$project" add -- main.tex "$figure"
+          if git -C "$project" diff --cached --quiet; then
+            echo "Overleaf already contains the verified five-seed comparison."
+            exit 0
+          fi
+          if git -C "$project" diff --cached --name-only | grep -Ev '^(main\.tex|images/training_evaluation_5seeds\.pdf)$'; then
+            echo "Unexpected paths in the Overleaf change." >&2
+            exit 1
+          fi
+          git -C "$project" -c user.name='GitHub Actions' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update the five-seed training and evaluation comparison'
+          branch=$(git -C "$project" symbolic-ref --short HEAD)
+          commit=$(git -C "$project" rev-parse HEAD)
+          git -C "$project" -c credential.helper= push origin "HEAD:refs/heads/$branch"
+          remote=$(git -C "$project" -c credential.helper= ls-remote --refs origin "refs/heads/$branch")
+          test "${remote%%$'\t'*}" = "$commit"
+          echo "Verified the five-seed comparison on Overleaf at $commit."
